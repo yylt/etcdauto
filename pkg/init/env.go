@@ -40,6 +40,7 @@ type EnvConfig struct {
 
 // SetupEnvironment sets up all required environment variables for etcd
 func SetupEnvironment(cfg *EnvConfig) error {
+	const enabled = "true"
 	envVars := map[string]string{
 		// Pod information
 		"POD_NAME":      cfg.PodName,
@@ -78,19 +79,19 @@ func SetupEnvironment(cfg *EnvConfig) error {
 		"ETCD_BACKEND_BBOLT_FREELIST_TYPE":                  "map",
 		"ETCD_QUOTA_BACKEND_BYTES":                          "8589934592", // 8GB
 		"ETCD_INITIAL_CLUSTER_TOKEN":                        "etcd_tmpfs",
-		"ETCD_EXPERIMENTAL_INITIAL_CORRUPT_CHECK":           "true",
-		"ETCD_EXPERIMENTAL_ENABLE_LEASE_CHECKPOINT":         "true",
-		"ETCD_EXPERIMENTAL_ENABLE_LEASE_CHECKPOINT_PERSIST": "true",
+		"ETCD_EXPERIMENTAL_INITIAL_CORRUPT_CHECK":           enabled,
+		"ETCD_EXPERIMENTAL_ENABLE_LEASE_CHECKPOINT":         enabled,
+		"ETCD_EXPERIMENTAL_ENABLE_LEASE_CHECKPOINT_PERSIST": enabled,
 
 		// TLS settings
 		"ETCD_TRUSTED_CA_FILE":       filepath.Join(cfg.CertDir, "ca.pem"),
 		"ETCD_CERT_FILE":             filepath.Join(cfg.CertDir, fmt.Sprintf("%s.pem", cfg.PodName)),
 		"ETCD_KEY_FILE":              filepath.Join(cfg.CertDir, fmt.Sprintf("%s-key.pem", cfg.PodName)),
-		"ETCD_CLIENT_CERT_AUTH":      "true",
+		"ETCD_CLIENT_CERT_AUTH":      enabled,
 		"ETCD_PEER_TRUSTED_CA_FILE":  filepath.Join(cfg.CertDir, "ca.pem"),
 		"ETCD_PEER_CERT_FILE":        filepath.Join(cfg.CertDir, fmt.Sprintf("%s.pem", cfg.PodName)),
 		"ETCD_PEER_KEY_FILE":         filepath.Join(cfg.CertDir, fmt.Sprintf("%s-key.pem", cfg.PodName)),
-		"ETCD_PEER_CLIENT_CERT_AUTH": "true",
+		"ETCD_PEER_CLIENT_CERT_AUTH": enabled,
 
 		// etcdctl configuration
 		"ETCDCTL_CACERT":    filepath.Join(cfg.CertDir, "ca.pem"),
@@ -122,14 +123,14 @@ func WriteEtcdctlEnvFile(cfg *EnvConfig, filePath string) error {
 
 	// etcdctl required environment variables
 	sb.WriteString("export ETCDCTL_API=3\n")
-	sb.WriteString(fmt.Sprintf("export ETCDCTL_CACERT=%s/ca.pem\n", cfg.CertDir))
-	sb.WriteString(fmt.Sprintf("export ETCDCTL_CERT=%s/%s.pem\n", cfg.CertDir, cfg.PodName))
-	sb.WriteString(fmt.Sprintf("export ETCDCTL_KEY=%s/%s-key.pem\n", cfg.CertDir, cfg.PodName))
-	sb.WriteString(fmt.Sprintf("export ETCDCTL_ENDPOINTS=https://127.0.0.1:%s\n", cfg.ClientPort))
+	fmt.Fprintf(&sb, "export ETCDCTL_CACERT=%s/ca.pem\n", cfg.CertDir)
+	fmt.Fprintf(&sb, "export ETCDCTL_CERT=%s/%s.pem\n", cfg.CertDir, cfg.PodName)
+	fmt.Fprintf(&sb, "export ETCDCTL_KEY=%s/%s-key.pem\n", cfg.CertDir, cfg.PodName)
+	fmt.Fprintf(&sb, "export ETCDCTL_ENDPOINTS=https://127.0.0.1:%s\n", cfg.ClientPort)
 
 	// Write all client URLs as comment for reference
 	if len(cfg.ClientURLs) > 0 {
-		sb.WriteString(fmt.Sprintf("\n# All cluster endpoints: %s\n", strings.Join(cfg.ClientURLs, ",")))
+		fmt.Fprintf(&sb, "\n# All cluster endpoints: %s\n", strings.Join(cfg.ClientURLs, ","))
 	}
 
 	if err := os.WriteFile(filePath, []byte(sb.String()), 0644); err != nil {

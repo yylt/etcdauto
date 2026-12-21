@@ -39,6 +39,7 @@ endif
 # Build flags
 GO_BUILD_FLAGS = -gcflags="$(GCFLAGS)" -ldflags="$(LDFLAGS)"
 GO_BUILD = go build $(GO_BUILD_FLAGS)
+GOLANGCI_LINT = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
 all: git-hooks  tidy ## Initializes all tools
 
@@ -72,13 +73,13 @@ build:
 	@echo "Build complete."
 
 lint: fmt tidy download ## Lints all code with golangci-lint
-	@go run github.com/golangci/golangci-lint/cmd/golangci-lint run
+	@$(GOLANGCI_LINT) run
 
 lint-reports: out/lint.xml
 
 .PHONY: out/lint.xml
 out/lint.xml: out download
-	@go run github.com/golangci/golangci-lint/cmd/golangci-lint run ./... --out-format checkstyle | tee "$(@)"
+	@$(GOLANGCI_LINT) run --output.checkstyle.path="$(@)" ./...
 
 govulncheck: ## Vulnerability detection using govulncheck
 	@go run golang.org/x/vuln/cmd/govulncheck ./...

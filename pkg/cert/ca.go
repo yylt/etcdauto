@@ -12,6 +12,8 @@ import (
 	"time"
 )
 
+const ecPrivateKeyType = "EC PRIVATE KEY"
+
 // CAConfig holds CA certificate configuration
 type CAConfig struct {
 	CommonName    string // CA common name
@@ -84,7 +86,7 @@ func GenerateCA(cfg *CAConfig) (*CACertificate, error) {
 	}
 
 	keyPEM := pem.EncodeToMemory(&pem.Block{
-		Type:  "EC PRIVATE KEY",
+		Type:  ecPrivateKeyType,
 		Bytes: keyBytes,
 	})
 
@@ -132,7 +134,7 @@ func loadCertAndKey(certPEM, keyPEM []byte) (*x509.Certificate, *ecdsa.PrivateKe
 
 	var privateKey *ecdsa.PrivateKey
 	switch keyBlock.Type {
-	case "EC PRIVATE KEY":
+	case ecPrivateKeyType:
 		privateKey, err = x509.ParseECPrivateKey(keyBlock.Bytes)
 	case "PRIVATE KEY":
 		key, err := x509.ParsePKCS8PrivateKey(keyBlock.Bytes)

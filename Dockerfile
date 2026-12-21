@@ -2,7 +2,7 @@
 
 ARG ETCD_IMAGE=quay.io/coreos/etcd:v3.5.32
 
-FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.26.5 AS builder
+FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27.5 AS builder
 
 ARG TARGETOS
 ARG TARGETARCH

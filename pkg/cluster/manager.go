@@ -412,7 +412,7 @@ func (m *Manager) promoteLearner(client etcdcli.Cluster, memberID uint64) error 
 
 // startEtcd starts the etcd process
 func (m *Manager) startEtcd(etcdBin string) (*exec.Cmd, error) {
-	cmd := exec.Command(etcdBin)
+	cmd := exec.Command(etcdBin) //nolint:noctx // The supervisor sends SIGTERM; etcd must outlive the join context.
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Env = os.Environ()

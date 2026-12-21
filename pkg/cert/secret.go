@@ -13,6 +13,16 @@ import (
 	"k8s.io/klog/v2"
 )
 
+const rotationDisabled = "false"
+
+func certificateLabels(component string) map[string]string {
+	return map[string]string{
+		"app.kubernetes.io/name":       "etcd",
+		"app.kubernetes.io/component":  component,
+		"app.kubernetes.io/managed-by": "etcdauto",
+	}
+}
+
 const (
 	// Secret data keys
 	CACertKey     = "ca.pem"
@@ -72,13 +82,9 @@ func (sm *SecretManager) EnsureCASecret(ctx context.Context, secretName string, 
 			Annotations: map[string]string{
 				AnnotationCreatedAt:    time.Now().Format(time.RFC3339),
 				AnnotationExpiresAt:    ca.Certificate.NotAfter.Format(time.RFC3339),
-				AnnotationRotationFlag: "false", // Reserved for future rotation feature
+				AnnotationRotationFlag: rotationDisabled, // Reserved for future rotation feature
 			},
-			Labels: map[string]string{
-				"app.kubernetes.io/name":       "etcd",
-				"app.kubernetes.io/component":  "ca-certificate",
-				"app.kubernetes.io/managed-by": "etcdauto",
-			},
+			Labels: certificateLabels("ca-certificate"),
 		},
 		Type: corev1.SecretTypeOpaque,
 		Data: map[string][]byte{
@@ -128,13 +134,9 @@ func (sm *SecretManager) EnsureClientSecret(ctx context.Context, secretName stri
 			Annotations: map[string]string{
 				AnnotationCreatedAt:    time.Now().Format(time.RFC3339),
 				AnnotationExpiresAt:    client.Certificate.NotAfter.Format(time.RFC3339),
-				AnnotationRotationFlag: "false", // Reserved for future rotation feature
+				AnnotationRotationFlag: rotationDisabled, // Reserved for future rotation feature
 			},
-			Labels: map[string]string{
-				"app.kubernetes.io/name":       "etcd",
-				"app.kubernetes.io/component":  "client-certificate",
-				"app.kubernetes.io/managed-by": "etcdauto",
-			},
+			Labels: certificateLabels("client-certificate"),
 		},
 		Type: corev1.SecretTypeTLS,
 		Data: map[string][]byte{
@@ -178,7 +180,7 @@ func (sm *SecretManager) CopyCASecretData(ctx context.Context, secretName string
 	// Create new secret with copied data
 	ann := map[string]string{
 		AnnotationCreatedAt:    time.Now().Format(time.RFC3339),
-		AnnotationRotationFlag: "false",
+		AnnotationRotationFlag: rotationDisabled,
 	}
 	for k, v := range annotations {
 		ann[k] = v
@@ -188,11 +190,7 @@ func (sm *SecretManager) CopyCASecretData(ctx context.Context, secretName string
 			Name:        secretName,
 			Namespace:   sm.namespace,
 			Annotations: ann,
-			Labels: map[string]string{
-				"app.kubernetes.io/name":       "etcd",
-				"app.kubernetes.io/component":  "ca-certificate",
-				"app.kubernetes.io/managed-by": "etcdauto",
-			},
+			Labels:      certificateLabels("ca-certificate"),
 		},
 		Type: corev1.SecretTypeOpaque,
 		Data: data,

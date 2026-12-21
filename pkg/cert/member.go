@@ -95,7 +95,7 @@ func GenerateClientCert(ca *CACertificate, cfg *ClientCertConfig) (*ClientCertif
 	}
 
 	keyPEM := pem.EncodeToMemory(&pem.Block{
-		Type:  "EC PRIVATE KEY",
+		Type:  ecPrivateKeyType,
 		Bytes: keyBytes,
 	})
 

@@ -4,6 +4,14 @@ import (
 	"testing"
 )
 
+const (
+	testCASecret     = "ca-secret"
+	testClientSecret = "client-secret"
+	testNamespace    = "ns1"
+	testNamespace2   = "ns2"
+	testNamespace3   = "ns3"
+)
+
 func TestCertConfig_Valid(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -21,9 +29,9 @@ func TestCertConfig_Valid(t *testing.T) {
 			name: "valid config should initialize namespace set",
 			config: &CertConfig{
 				Enabled:                true,
-				CASecretName:           "ca-secret",
-				ClientSecretName:       "client-secret",
-				ClientSecretNamespaces: []string{"ns1", "ns2", "ns3"},
+				CASecretName:           testCASecret,
+				ClientSecretName:       testClientSecret,
+				ClientSecretNamespaces: []string{testNamespace, testNamespace2, testNamespace3},
 			},
 			wantErr: false,
 		},
@@ -31,8 +39,8 @@ func TestCertConfig_Valid(t *testing.T) {
 			name: "missing CA secret name should fail",
 			config: &CertConfig{
 				Enabled:                true,
-				ClientSecretName:       "client-secret",
-				ClientSecretNamespaces: []string{"ns1"},
+				ClientSecretName:       testClientSecret,
+				ClientSecretNamespaces: []string{testNamespace},
 			},
 			wantErr: true,
 		},
@@ -40,8 +48,8 @@ func TestCertConfig_Valid(t *testing.T) {
 			name: "missing client secret name should fail",
 			config: &CertConfig{
 				Enabled:                true,
-				CASecretName:           "ca-secret",
-				ClientSecretNamespaces: []string{"ns1"},
+				CASecretName:           testCASecret,
+				ClientSecretNamespaces: []string{testNamespace},
 			},
 			wantErr: true,
 		},
@@ -49,8 +57,8 @@ func TestCertConfig_Valid(t *testing.T) {
 			name: "empty client namespaces should fail",
 			config: &CertConfig{
 				Enabled:          true,
-				CASecretName:     "ca-secret",
-				ClientSecretName: "client-secret",
+				CASecretName:     testCASecret,
+				ClientSecretName: testClientSecret,
 			},
 			wantErr: true,
 		},
@@ -91,9 +99,9 @@ func TestCertConfig_Valid(t *testing.T) {
 func TestCertConfig_NamespaceSetLookup(t *testing.T) {
 	config := &CertConfig{
 		Enabled:                true,
-		CASecretName:           "ca-secret",
-		ClientSecretName:       "client-secret",
-		ClientSecretNamespaces: []string{"ns1", "ns2", "ns3"},
+		CASecretName:           testCASecret,
+		ClientSecretName:       testClientSecret,
+		ClientSecretNamespaces: []string{testNamespace, testNamespace2, testNamespace3},
 	}
 
 	if err := config.Valid(); err != nil {
@@ -104,9 +112,9 @@ func TestCertConfig_NamespaceSetLookup(t *testing.T) {
 		namespace string
 		wantFound bool
 	}{
-		{"ns1", true},
-		{"ns2", true},
-		{"ns3", true},
+		{testNamespace, true},
+		{testNamespace2, true},
+		{testNamespace3, true},
 		{"ns4", false},
 		{"default", false},
 		{"", false},
@@ -125,9 +133,9 @@ func TestCertConfig_NamespaceSetLookup(t *testing.T) {
 func TestCertConfig_DefaultValues(t *testing.T) {
 	config := &CertConfig{
 		Enabled:                true,
-		CASecretName:           "ca-secret",
-		ClientSecretName:       "client-secret",
-		ClientSecretNamespaces: []string{"ns1"},
+		CASecretName:           testCASecret,
+		ClientSecretName:       testClientSecret,
+		ClientSecretNamespaces: []string{testNamespace},
 	}
 
 	if err := config.Valid(); err != nil {
