@@ -111,7 +111,8 @@ func createCertTemplate(cfg *CertConfig) *x509.Certificate {
 	}
 
 	// Start with localhost, then add all host network IPs
-	ipAddresses := []string{"127.0.0.1"}
+	ipAddresses := make([]string, 1, 1+len(cfg.IPs))
+	ipAddresses[0] = "127.0.0.1"
 	ipAddresses = append(ipAddresses, cfg.IPs...)
 
 	template := &x509.Certificate{

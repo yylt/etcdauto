@@ -196,7 +196,8 @@ func checkEndpointHealth(iplist []string, clientPort string, tlscfg *tls.Config)
 //   - 3s API context: covers Get → 2 RTT + AlarmList → 2 RTT = 4 RTT, ample overhead
 func checkSingleEndpoint(ctx context.Context, endpoint string, tlscfg *tls.Config) EndpointHealth {
 	// Phase 1: TCP dial — cheap, separates "network down" from "etcd not ready"
-	conn, err := net.DialTimeout("tcp", endpoint, 2*time.Second)
+	dialer := net.Dialer{Timeout: 2 * time.Second}
+	conn, err := dialer.DialContext(ctx, "tcp", endpoint)
 	if err != nil {
 		return HealthUnreachable
 	}

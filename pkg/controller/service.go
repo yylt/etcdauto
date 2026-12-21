@@ -29,7 +29,7 @@ type ListIPListFn func(ctx context.Context, publishNotready bool) ([]string, err
 type portInfo struct {
 	Protocol   string `json:"protocol,omitempty" yaml:"protocol,omitempty"`
 	Port       int32  `json:"port" yaml:"port"`
-	TargetPort int    `json:"targetPort" yaml:"targetPort"`
+	TargetPort int32  `json:"targetPort" yaml:"targetPort"`
 }
 
 type ServiceConfig struct {
@@ -311,7 +311,7 @@ func (s *ServiceSync) serviceEndpoint(addresses ...string) *svcInfo {
 			Ports:     transPorts(s.config.Ports),
 		},
 	}
-	var addrs []corev1.EndpointAddress = make([]corev1.EndpointAddress, len(addresses))
+	addrs := make([]corev1.EndpointAddress, len(addresses))
 	for i := range addresses {
 		addrs[i] = corev1.EndpointAddress{IP: addresses[i]}
 	}
@@ -325,14 +325,14 @@ func (s *ServiceSync) serviceEndpoint(addresses ...string) *svcInfo {
 }
 
 func transPorts(pi []portInfo) []corev1.ServicePort {
-	var ports []corev1.ServicePort = make([]corev1.ServicePort, len(pi))
+	ports := make([]corev1.ServicePort, len(pi))
 	for i := range pi {
 		ports[i].Protocol = corev1.ProtocolTCP
 		if strings.ToLower(pi[i].Protocol) == "udp" {
 			ports[i].Protocol = corev1.ProtocolUDP
 		}
 		ports[i].Port = pi[i].Port
-		ports[i].TargetPort = intstr.FromInt(pi[i].TargetPort)
+		ports[i].TargetPort = intstr.FromInt32(pi[i].TargetPort)
 	}
 	return ports
 }

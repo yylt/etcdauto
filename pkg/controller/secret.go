@@ -22,6 +22,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 )
 
+const loopbackIP = "127.0.0.1"
+
 // CertConfig holds certificate management configuration
 type CertConfig struct {
 	Enabled                bool     `json:"enabled" yaml:"enabled"`
@@ -290,9 +292,9 @@ func (h *SecretSync) ensureClientCertificates(ctx context.Context) {
 		CommonName:   "etcd-client",
 		Organization: h.config.Organization,
 		DNSNames: []string{
-			"127.0.0.1", "localhost",
+			loopbackIP, "localhost",
 		},
-		IPAddresses:   []string{"127.0.0.1"},
+		IPAddresses:   []string{loopbackIP},
 		ValidityYears: h.config.ValidityYears,
 	})
 	if err != nil {
@@ -393,9 +395,9 @@ func (h *SecretSync) recreateClientSecret(ctx context.Context, namespace string)
 		CommonName:   "etcd-client",
 		Organization: h.config.Organization,
 		DNSNames: []string{
-			"127.0.0.1", "localhost",
+			loopbackIP, "localhost",
 		},
-		IPAddresses:   []string{"127.0.0.1"},
+		IPAddresses:   []string{loopbackIP},
 		ValidityYears: h.config.ValidityYears,
 	})
 	if err != nil {
