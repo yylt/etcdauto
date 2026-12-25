@@ -86,17 +86,10 @@ func (m *Manager) InitializeNewCluster(myIPs []string, etcdBin string) (*exec.Cm
 	klog.Infof("My IPs: %v", myIPs)
 	klog.Infof("Data directory: %s", m.cfg.DataDir)
 
-	os.Setenv("ETCD_INITIAL_CLUSTER_STATE", "new")
-	klog.V(2).Info("Set ETCD_INITIAL_CLUSTER_STATE=new")
-
 	cluster := BuildPeerEndpoints(
 		map[string][]string{m.cfg.PodName: myIPs},
 		m.cfg.PeerPort,
 		true, true)
-
-	clusterStr := strings.Join(cluster, ",")
-	os.Setenv("ETCD_INITIAL_CLUSTER", clusterStr)
-	klog.Infof("Initial cluster configuration: %s", clusterStr)
 
 	memberDir := filepath.Join(m.cfg.DataDir, "member")
 	if util.DirExists(memberDir) {
@@ -105,7 +98,7 @@ func (m *Manager) InitializeNewCluster(myIPs []string, etcdBin string) (*exec.Cm
 	}
 
 	klog.Info("Starting etcd with new cluster configuration")
-	return m.startEtcd(etcdBin)
+	return m.startEtcd(etcdBin, "new", cluster)
 }
 
 // JoinExistingCluster joins an existing etcd cluster
@@ -123,15 +116,7 @@ func (m *Manager) JoinExistingCluster(client etcdcli.Cluster, myIPs []string, de
 		return nil, fmt.Errorf("failed to list members: %w", err)
 	}
 
-	// Build the set of peer URLs that belong to this pod. It is used to
-	// recognize ourselves in the member list even when our member Name is still
-	// empty (e.g. we were previously added as an unstarted learner).
-	myPeerURLs := buildPeerURLSet(myIPs, m.cfg.PeerPort)
-
-	myMemberID, myIsLearner, votingNumExceptMe := m.processMembers(ctx, client, resp.Members, deadnames, myPeerURLs)
-
-	// Handle existing member or add new member
-	return m.handleMemberJoin(ctx, client, myMemberID, myIsLearner, myIPs, votingNumExceptMe, etcdBin)
+	return m.handleMemberJoin(ctx, client, resp.Members, deadnames, myIPs, etcdBin)
 }
 
 // processMembers processes the member list, removes dead members, and finds current pod.
@@ -201,12 +186,14 @@ func (m *Manager) removeDeadMember(ctx context.Context, client etcdcli.Cluster, 
 }
 
 // handleMemberJoin handles joining logic based on member state
-func (m *Manager) handleMemberJoin(ctx context.Context, client etcdcli.Cluster, myMemberID uint64, myIsLearner bool, myIPs []string, votingNumExceptMe int, etcdBin string) (*exec.Cmd, error) {
+func (m *Manager) handleMemberJoin(ctx context.Context, client etcdcli.Cluster, members []*pb.Member, deadnames map[string]struct{}, myIPs []string, etcdBin string) (*exec.Cmd, error) {
+	myPeerURLs := buildPeerURLSet(myIPs, m.cfg.PeerPort)
+	myMemberID, myIsLearner, votingNumExceptMe := m.processMembers(ctx, client, members, deadnames, myPeerURLs)
 	dataDir := filepath.Join(m.cfg.DataDir, "member")
 
 	if myMemberID != 0 {
 		if util.DirExists(dataDir) {
-			return m.handleExistingMemberWithData(ctx, client, myMemberID, myIsLearner, etcdBin)
+			return m.handleExistingMemberWithData(ctx, client, myMemberID, myIsLearner, members, etcdBin)
 		}
 		return m.handleExistingMemberWithoutData(ctx, client, myMemberID, myIPs, votingNumExceptMe, etcdBin)
 	}
@@ -221,7 +208,7 @@ func (m *Manager) handleMemberJoin(ctx context.Context, client etcdcli.Cluster, 
 }
 
 // handleExistingMemberWithData handles case where member exists in cluster and has data
-func (m *Manager) handleExistingMemberWithData(ctx context.Context, client etcdcli.Cluster, myMemberID uint64, myIsLearner bool, etcdBin string) (*exec.Cmd, error) {
+func (m *Manager) handleExistingMemberWithData(ctx context.Context, client etcdcli.Cluster, myMemberID uint64, myIsLearner bool, members []*pb.Member, etcdBin string) (*exec.Cmd, error) {
 	dataDir := filepath.Join(m.cfg.DataDir, "member")
 	klog.Infof("my id=%016x, IsLearner=%v, dataDir exists at %s", myMemberID, myIsLearner, dataDir)
 
@@ -235,7 +222,8 @@ func (m *Manager) handleExistingMemberWithData(ctx context.Context, client etcdc
 			return nil, fmt.Errorf("failed to promote learner, cleaned up: %w", err)
 		}
 	}
-	return m.startEtcd(etcdBin)
+	// An interrupted join may leave a member directory without a usable WAL.
+	return m.startEtcd(etcdBin, "existing", m.buildClusterConfig(members))
 }
 
 // handleExistingMemberWithoutData handles case where member exists in cluster but has no data
@@ -340,15 +328,7 @@ func (m *Manager) addMemberAndStart(client etcdcli.Cluster, myIPs []string, voti
 	klog.Infof("Add to cluster successfully: ClusterID=%016x, MemID=%016x, Name=%s, IsLearner=%v",
 		addResp.Header.ClusterId, addResp.Member.ID, m.cfg.PodName, addResp.Member.IsLearner)
 
-	// Build cluster configuration
-	cluster := m.buildClusterConfig(addResp.Members)
-	clusterStr := strings.Join(cluster, ",")
-
-	os.Setenv("ETCD_INITIAL_CLUSTER_STATE", "existing")
-	os.Setenv("ETCD_INITIAL_CLUSTER", clusterStr)
-	klog.Infof("Cluster configuration: %s", clusterStr)
-
-	cmd, err := m.startEtcd(etcdBin)
+	cmd, err := m.startEtcd(etcdBin, "existing", m.buildClusterConfig(addResp.Members))
 	if err != nil {
 		return nil, fmt.Errorf("failed to start etcd: %w", err)
 	}
@@ -411,11 +391,13 @@ func (m *Manager) promoteLearner(client etcdcli.Cluster, memberID uint64) error 
 }
 
 // startEtcd starts the etcd process
-func (m *Manager) startEtcd(etcdBin string) (*exec.Cmd, error) {
+func (m *Manager) startEtcd(etcdBin, state string, cluster []string) (*exec.Cmd, error) {
+	clusterStr := strings.Join(cluster, ",")
+	klog.Infof("Starting etcd: ETCD_INITIAL_CLUSTER_STATE=%s ETCD_INITIAL_CLUSTER=%s", state, clusterStr)
 	cmd := exec.Command(etcdBin) //nolint:noctx // The supervisor sends SIGTERM; etcd must outlive the join context.
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
-	cmd.Env = os.Environ()
+	cmd.Env = append(os.Environ(), "ETCD_INITIAL_CLUSTER_STATE="+state, "ETCD_INITIAL_CLUSTER="+clusterStr)
 
 	if err := cmd.Start(); err != nil {
 		return nil, err
