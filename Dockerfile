@@ -23,6 +23,9 @@ FROM docker.io/library/debian:12.15-slim
 
 ARG TARGETPLATFORM
 
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=builder /app/bin/${TARGETPLATFORM}/etcdcluster /usr/bin/
 COPY --from=builder /app/bin/${TARGETPLATFORM}/ecsnode /usr/bin/
 

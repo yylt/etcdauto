@@ -270,7 +270,7 @@ spec:
         livenessProbe:
           exec:
             command:
-            - /run/etcd/readyz.sh
+            - /run/etcd/livez.sh
           initialDelaySeconds: {{ .Values.etcd.livenessProbe.initialDelaySeconds }}
           periodSeconds: {{ .Values.etcd.livenessProbe.periodSeconds }}
           timeoutSeconds: {{ .Values.etcd.livenessProbe.timeoutSeconds }}
