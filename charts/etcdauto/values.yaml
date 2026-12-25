@@ -211,9 +211,9 @@ etcd:
     # Metrics level
     metrics: basic
     # Election timeout (ms)
-    electionTimeout: 12000
+    electionTimeout: 2000
     # Heartbeat interval (ms)
-    heartbeatInterval: 500
+    heartbeatInterval: 200
     # Initial cluster token
     initialClusterToken: etcd_tmpfs
     # Unsupported architecture

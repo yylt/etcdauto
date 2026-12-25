@@ -65,8 +65,8 @@ func SetupEnvironment(cfg *EnvConfig) error {
 		"ETCD_NAME":                        cfg.PodName,
 		"ETCD_LOGGER":                      "zap",
 		"ETCD_METRICS":                     "basic",
-		"ETCD_ELECTION_TIMEOUT":            "12000",
-		"ETCD_HEARTBEAT_INTERVAL":          "500",
+		"ETCD_ELECTION_TIMEOUT":            "2000",
+		"ETCD_HEARTBEAT_INTERVAL":          "200",
 		"ETCD_MAX_SNAPSHOTS":               "5",
 		"ETCD_MAX_WALS":                    "10",
 		"ETCD_ADVERTISE_CLIENT_URLS":       strings.Join(cfg.ClientURLs, ","),
@@ -180,22 +180,15 @@ timeout 2 etcdctl --insecure-skip-tls-verify endpoint health
 }
 
 // WriteLivezScript writes the livez health check script
-func WriteLivezScript(podName, certDir, clientPort, scriptPath string) error {
+func WriteLivezScript(envPath, scriptPath string) error {
 	script := fmt.Sprintf(`#!/bin/bash
-# Liveness probe script for etcd
-# Checks if etcd process is alive
+set -eu
+source %q
 
-TIMEOUT=${TIMEOUT:-5}
-ETCDCTL_CERT=%s/%s.pem
-ETCDCTL_KEY=%s/%s-key.pem
-CLIENT_PORT=%s
-
-timeout ${TIMEOUT} curl -k --cert ${ETCDCTL_CERT} --key ${ETCDCTL_KEY} -sf https://127.0.0.1:${CLIENT_PORT}/livez
-`,
-		certDir, podName,
-		certDir, podName,
-		clientPort,
-	)
+exec curl --noproxy '*' --max-time "${TIMEOUT:-4}" -fsS \
+  --cacert "$ETCDCTL_CACERT" --cert "$ETCDCTL_CERT" --key "$ETCDCTL_KEY" \
+  "$ETCDCTL_ENDPOINTS/livez"
+`, envPath)
 
 	if err := os.WriteFile(scriptPath, []byte(script), 0755); err != nil {
 		return fmt.Errorf("failed to write livez script: %w", err)

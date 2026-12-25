@@ -316,12 +316,12 @@ func initializeEnvironment(cfg *Config) error {
 
 	// Write health check scripts
 	readyzScriptPath := getEnvOrDefault("READYZ_SCRIPT", "/run/etcd/readyz.sh")
-	if err := etcdinit.WriteReadyzScript("/run/etcd/env", readyzScriptPath); err != nil {
+	if err := etcdinit.WriteReadyzScript(etcdctlEnvPath, readyzScriptPath); err != nil {
 		return fmt.Errorf("failed to write readyz script: %w", err)
 	}
 
 	livezScriptPath := getEnvOrDefault("LIVEZ_SCRIPT", "/run/etcd/livez.sh")
-	if err := etcdinit.WriteLivezScript(cfg.PodName, cfg.CertDir, cfg.ClientHTTPPort, livezScriptPath); err != nil {
+	if err := etcdinit.WriteLivezScript(etcdctlEnvPath, livezScriptPath); err != nil {
 		return fmt.Errorf("failed to write livez script: %w", err)
 	}
 
