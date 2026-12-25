@@ -197,34 +197,35 @@ spec:
           export POD_NAME=${POD_NAME}
           export POD_NAMESPACE=${NAMESPACE}
 
-          export ETCD_DATA_DIR=${DATA_DIR}
-          export ETCD_ADVERTISE_CLIENT_URLS=${CLIENTS}
-          export ETCD_INITIAL_ADVERTISE_PEER_URLS=${PEERS}
-          export ETCD_LISTEN_CLIENT_URLS=https://0.0.0.0:${CLIENT_PORT}
-          export ETCD_LISTEN_PEER_URLS=https://0.0.0.0:${PEER_PORT}
-          export ETCD_NAME=${POD_NAME}
-          export ETCD_AUTO_COMPACTION_RETENTION={{ .Values.etcd.config.autoCompactionRetention }}
-          export ETCD_EXPERIMENTAL_BACKEND_BBOLT_FREELIST_TYPE={{ .Values.etcd.config.backendFreelistType }}
-          export ETCD_QUOTA_BACKEND_BYTES={{ .Values.etcd.config.quotaBackendBytes }}
-          export ETCD_LOGGER={{ .Values.etcd.config.logger }}
-          export ETCD_EXPERIMENTAL_INITIAL_CORRUPT_CHECK={{ .Values.etcd.config.initialCorruptCheck }}
-          export ETCD_METRICS={{ .Values.etcd.config.metrics }}
-          export ETCD_ELECTION_TIMEOUT={{ .Values.etcd.config.electionTimeout }}
-          export ETCD_HEARTBEAT_INTERVAL={{ .Values.etcd.config.heartbeatInterval }}
-          export ETCD_INITIAL_CLUSTER_TOKEN={{ .Values.etcd.config.initialClusterToken }}
+          # Defer fallback expansion until the main container sources this file.
+          export ETCD_DATA_DIR=\${ETCD_DATA_DIR:-${DATA_DIR}}
+          export ETCD_ADVERTISE_CLIENT_URLS=\${ETCD_ADVERTISE_CLIENT_URLS:-${CLIENTS}}
+          export ETCD_INITIAL_ADVERTISE_PEER_URLS=\${ETCD_INITIAL_ADVERTISE_PEER_URLS:-${PEERS}}
+          export ETCD_LISTEN_CLIENT_URLS=\${ETCD_LISTEN_CLIENT_URLS:-https://0.0.0.0:${CLIENT_PORT}}
+          export ETCD_LISTEN_PEER_URLS=\${ETCD_LISTEN_PEER_URLS:-https://0.0.0.0:${PEER_PORT}}
+          export ETCD_NAME=\${ETCD_NAME:-${POD_NAME}}
+          export ETCD_AUTO_COMPACTION_RETENTION=\${ETCD_AUTO_COMPACTION_RETENTION:-{{ .Values.etcd.config.autoCompactionRetention }}}
+          export ETCD_EXPERIMENTAL_BACKEND_BBOLT_FREELIST_TYPE=\${ETCD_EXPERIMENTAL_BACKEND_BBOLT_FREELIST_TYPE:-{{ .Values.etcd.config.backendFreelistType }}}
+          export ETCD_QUOTA_BACKEND_BYTES=\${ETCD_QUOTA_BACKEND_BYTES:-{{ .Values.etcd.config.quotaBackendBytes }}}
+          export ETCD_LOGGER=\${ETCD_LOGGER:-{{ .Values.etcd.config.logger }}}
+          export ETCD_EXPERIMENTAL_INITIAL_CORRUPT_CHECK=\${ETCD_EXPERIMENTAL_INITIAL_CORRUPT_CHECK:-{{ .Values.etcd.config.initialCorruptCheck }}}
+          export ETCD_METRICS=\${ETCD_METRICS:-{{ .Values.etcd.config.metrics }}}
+          export ETCD_ELECTION_TIMEOUT=\${ETCD_ELECTION_TIMEOUT:-{{ .Values.etcd.config.electionTimeout }}}
+          export ETCD_HEARTBEAT_INTERVAL=\${ETCD_HEARTBEAT_INTERVAL:-{{ .Values.etcd.config.heartbeatInterval }}}
+          export ETCD_INITIAL_CLUSTER_TOKEN=\${ETCD_INITIAL_CLUSTER_TOKEN:-{{ .Values.etcd.config.initialClusterToken }}}
 
           # TLS settings
-          export ETCD_TRUSTED_CA_FILE=${CERT_DIR}/ca.pem
-          export ETCD_CERT_FILE=${CERT_DIR}/${POD_NAME}.pem
-          export ETCD_KEY_FILE=${CERT_DIR}/${POD_NAME}-key.pem
-          export ETCD_CLIENT_CERT_AUTH=true
+          export ETCD_TRUSTED_CA_FILE=\${ETCD_TRUSTED_CA_FILE:-${CERT_DIR}/ca.pem}
+          export ETCD_CERT_FILE=\${ETCD_CERT_FILE:-${CERT_DIR}/${POD_NAME}.pem}
+          export ETCD_KEY_FILE=\${ETCD_KEY_FILE:-${CERT_DIR}/${POD_NAME}-key.pem}
+          export ETCD_CLIENT_CERT_AUTH=\${ETCD_CLIENT_CERT_AUTH:-true}
 
-          export ETCD_PEER_TRUSTED_CA_FILE=${CERT_DIR}/ca.pem
-          export ETCD_PEER_CERT_FILE=${CERT_DIR}/${POD_NAME}.pem
-          export ETCD_PEER_KEY_FILE=${CERT_DIR}/${POD_NAME}-key.pem
-          export ETCD_PEER_CLIENT_CERT_AUTH=true
+          export ETCD_PEER_TRUSTED_CA_FILE=\${ETCD_PEER_TRUSTED_CA_FILE:-${CERT_DIR}/ca.pem}
+          export ETCD_PEER_CERT_FILE=\${ETCD_PEER_CERT_FILE:-${CERT_DIR}/${POD_NAME}.pem}
+          export ETCD_PEER_KEY_FILE=\${ETCD_PEER_KEY_FILE:-${CERT_DIR}/${POD_NAME}-key.pem}
+          export ETCD_PEER_CLIENT_CERT_AUTH=\${ETCD_PEER_CLIENT_CERT_AUTH:-true}
 
-          export ETCD_UNSUPPORTED_ARCH={{ .Values.etcd.config.unsupportedArch }}
+          export ETCD_UNSUPPORTED_ARCH=\${ETCD_UNSUPPORTED_ARCH:-{{ .Values.etcd.config.unsupportedArch }}}
 
           # etcdctl 使用
           export TIMEOUT={{ .Values.etcd.config.timeout }}

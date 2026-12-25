@@ -144,8 +144,8 @@ etcd:
     logger: zap
     initialCorruptCheck: true
     metrics: extensive
-    electionTimeout: 2000
-    heartbeatInterval: 100
+    electionTimeout: 12000
+    heartbeatInterval: 500
     initialClusterToken: etcd-production
     unsupportedArch: arm64
     timeout: 10

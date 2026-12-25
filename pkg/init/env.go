@@ -65,8 +65,8 @@ func SetupEnvironment(cfg *EnvConfig) error {
 		"ETCD_NAME":                        cfg.PodName,
 		"ETCD_LOGGER":                      "zap",
 		"ETCD_METRICS":                     "basic",
-		"ETCD_ELECTION_TIMEOUT":            "2000",
-		"ETCD_HEARTBEAT_INTERVAL":          "200",
+		"ETCD_ELECTION_TIMEOUT":            "12000",
+		"ETCD_HEARTBEAT_INTERVAL":          "500",
 		"ETCD_MAX_SNAPSHOTS":               "5",
 		"ETCD_MAX_WALS":                    "10",
 		"ETCD_ADVERTISE_CLIENT_URLS":       strings.Join(cfg.ClientURLs, ","),
@@ -101,8 +101,12 @@ func SetupEnvironment(cfg *EnvConfig) error {
 		"TIMEOUT":           "5",
 	}
 
-	// Set all environment variables
+	// Injected etcd settings take precedence over defaults. The manager sets
+	// initial cluster membership and state separately on the child process.
 	for key, value := range envVars {
+		if strings.HasPrefix(key, "ETCD_") && os.Getenv(key) != "" {
+			continue
+		}
 		if err := os.Setenv(key, value); err != nil {
 			return fmt.Errorf("failed to set env var %s: %w", key, err)
 		}
